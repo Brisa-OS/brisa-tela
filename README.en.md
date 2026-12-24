@@ -2,7 +2,7 @@
 
 # Navegador Brisa (Brisa Browser)
 
-<p align="center"><img src="docs/tela.png" width="80%" alt="Screenshot on the tablet"></p>
+<p align="center"><img src="imagens/tela.png" width="80%" alt="Screenshot on the tablet"></p>
 
 A **full web browser running on a home server**, shown on a tablet that is far too weak for the modern web. The
 server runs Firefox; the tablet (Allwinner A13, single core, 512 MB of RAM) only shows the result and sends back
@@ -31,14 +31,24 @@ offer to open the link in a local browser.
 |---|---|
 | `servidor/` | Debian container (Xvfb + Firefox ESR with its own extension + PulseAudio + GStreamer/x264/Opus + `tela-servidor.py`), installer for Ubuntu 24.04, Docker firewall rules |
 | `cliente/` | native client in C: network (BTL1 and page mode), decoding (A13 VPU or libavcodec), GLES2 drawing, ALSA sound, Brisa touch interface; automatic test `tela-teste` |
-| `docs/` | step-by-step install, network and ports (direct access or through nginx), the BTL1 protocol, multi-architecture client, roadmap (in Portuguese) |
 
-## Documentation (in Portuguese)
+## Installing the server
 
-1. [`docs/instalacao-ubuntu-24.04.md`](docs/instalacao-ubuntu-24.04.md): VM, Ubuntu, installer, optional nginx, tests and operation.
-2. [`docs/rede-e-portas.md`](docs/rede-e-portas.md): roles, network flows and what to allow in each firewall.
-3. [`docs/protocolo-btl1.md`](docs/protocolo-btl1.md): stream format and input commands, with the compatibility policy.
-4. [`docs/cliente-multiarquitetura.md`](docs/cliente-multiarquitetura.md): how the client builds for several architectures.
+On an **Ubuntu Server 24.04** VM with Docker (2 vCPUs and 2 GB of RAM are enough for one tablet), inside `servidor/`:
+
+```bash
+sudo NAS_IP=<who may reach the port> ADMIN_REDE=<admin network> ./instalar-ubuntu.sh
+```
+
+- `NAS_IP`: the address allowed to open the service port (the tablet, or the nginx proxy in front); `ADMIN_REDE`: where
+  SSH and tests come from. Optional: `PORTA` (8095), `PASTA` (`/opt/brisa-tela`), `FUSO`, `SEM_UFW=1`.
+- The installer creates the token in `/etc/brisa-tela/tela.env`. On the tablet, `/mnt/sd/tela.conf` gets
+  `servidor=http://<server ip>:8095/tela` and `token=<the same token>` (see `cliente/tela.conf.exemplo`).
+- Running it again updates without losing the token or the browser profile. With nginx in front, use `servidor/nginx-tela.conf`.
+- Network: allow only the service port, from the tablet to the server; the container reaches the Internet, never your LAN
+  (`servidor/firewall-docker.sh`).
+
+The streaming protocol is described in [`PROTOCOLO.md`](PROTOCOLO.md) (in Portuguese).
 
 ## Principles
 
@@ -52,8 +62,8 @@ offer to open the link in a local browser.
 
 Brisa OS was built and tested on **one specific device**. Other hardware needs adapting (the DTS, U-Boot, drivers
 and touch calibration are this tablet's), but the interface, the store and the apps do not depend on it: see
-[which tablets are most likely to work](https://github.com/Brisa-OS/brisa-os/blob/main/docs/en/compatibility.md) and
-[how to port it](https://github.com/Brisa-OS/brisa-os/blob/main/docs/en/porting.md).
+[which tablets are most likely to work](https://github.com/Brisa-OS/brisa-os/blob/main/GUIDE.en.md#compatibility) and
+[how to port it](https://github.com/Brisa-OS/brisa-os/blob/main/GUIDE.en.md#porting-to-another-tablet).
 
 | Item | Part |
 |---|---|
@@ -69,7 +79,7 @@ and touch calibration are this tablet's), but the interface, the store and the a
 | Buttons | Power, Volume −/+, Home (LRADC) |
 | Ports | micro-USB OTG (also used in FEL mode for flashing), microSD, DC charger, headphones |
 
-Details, board photos and the reverse-engineering diary (in Portuguese): [`docs/01-hardware.md`](https://github.com/Brisa-OS/brisa-os/blob/main/docs/01-hardware.md).
+More (compatibility, porting, NAND, writing apps): [Brisa OS guide](https://github.com/Brisa-OS/brisa-os/blob/main/GUIDE.en.md).
 
 ## Authors
 

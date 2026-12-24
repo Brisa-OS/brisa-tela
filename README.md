@@ -2,7 +2,7 @@
 
 # Navegador Brisa
 
-<p align="center"><img src="docs/tela.png" width="80%" alt="Captura de tela no tablet"></p>
+<p align="center"><img src="imagens/tela.png" width="80%" alt="Captura de tela no tablet"></p>
 
 Um **navegador completo rodando num servidor de casa**, mostrado num tablet fraco demais para a web moderna. O servidor
 roda o Firefox; o tablet (Allwinner A13, 1 núcleo, 512 MB de RAM) só mostra o resultado e devolve toques e teclas.
@@ -32,29 +32,31 @@ servidor, oferece abrir o link num navegador local.
 |---|---|
 | `servidor/` | contêiner Debian (Xvfb + **Firefox ESR** com extensão própria + PulseAudio + GStreamer/x264/Opus + `tela-servidor.py`), instalador para Ubuntu 24.04 e firewall do Docker |
 | `cliente/` | app nativo em C: rede (BTL1 e modo página), decodificação (VPU do A13 ou libavcodec), desenho GLES2, som ALSA, interface de toque do Brisa; teste automático `tela-teste` |
-| `docs/` | instalação, rede e portas, protocolo e cliente multiarquitetura |
 
-## Documentação
+## Instalar o servidor
 
-1. [`docs/instalacao-ubuntu-24.04.md`](docs/instalacao-ubuntu-24.04.md): criar a VM, instalar o Ubuntu, rodar o
-   instalador, nginx opcional, testes e operação (logs, atualizar, backup, trocar o token, problemas).
-2. [`docs/rede-e-portas.md`](docs/rede-e-portas.md): papéis, fluxos de rede e o que liberar em cada firewall
-   (acesso direto ou por um nginx).
-3. [`docs/protocolo-btl1.md`](docs/protocolo-btl1.md): formato do fluxo e comandos de entrada, com a política de
-   compatibilidade.
-4. [`docs/cliente-multiarquitetura.md`](docs/cliente-multiarquitetura.md): como o cliente é dividido para compilar
-   em várias arquiteturas, e a matriz de alvos.
-5. [`docs/roteiro.md`](docs/roteiro.md): roteiro e histórico das versões.
+Numa VM **Ubuntu Server 24.04** com Docker (2 vCPU e 2 GB de RAM bastam para um tablet), dentro de `servidor/`:
 
-O estudo original (alternativas, medições, decisões) está em
-[`docs/24-tela-remota.md`](https://github.com/Brisa-OS/brisa-os/blob/main/docs/24-tela-remota.md) do Brisa OS.
+```bash
+sudo NAS_IP=<quem acessa a porta> ADMIN_REDE=<rede de administração> ./instalar-ubuntu.sh
+```
+
+- `NAS_IP`: o endereço que pode abrir a porta do serviço (o tablet, ou o nginx que faz o proxy); `ADMIN_REDE`: de onde
+  vêm o SSH e os testes. Opcionais: `PORTA` (8095), `PASTA` (`/opt/brisa-tela`), `FUSO`, `SEM_UFW=1`.
+- O instalador gera o token em `/etc/brisa-tela/tela.env`. No tablet, `/mnt/sd/tela.conf` recebe
+  `servidor=http://<ip do servidor>:8095/tela` e `token=<o mesmo token>` (veja `cliente/tela.conf.exemplo`).
+- Rodar de novo atualiza sem perder o token nem o perfil do navegador. Com nginx na frente, use `servidor/nginx-tela.conf`.
+- Rede: libere só a porta do serviço, do tablet para o servidor; o contêiner sai para a Internet, nunca para a rede local
+  (`servidor/firewall-docker.sh`).
+
+O protocolo de transmissão está em [`PROTOCOLO.md`](PROTOCOLO.md).
 
 ## Princípios
 
 - **O servidor faz o pesado; o cliente só decodifica e desenha.** O tablet não tem HTML, JavaScript nem TLS.
 - **Sem UDP e sem porta na Internet:** tudo por HTTP dentro da sua rede (fora de casa, por VPN).
 - **Compatibilidade para trás:** o servidor fala com clientes antigos; recurso novo entra como campo opcional
-  (`docs/protocolo-btl1.md` §5).
+  (`PROTOCOLO.md` §5).
 - **Isolamento:** o navegador remoto é um proxy para a Internet, nunca para a sua rede local.
 - **Segredos fora do repositório:** o token fica em `/etc/brisa-tela/tela.env` (servidor) e em `/mnt/sd/tela.conf`
   (tablet).
@@ -65,14 +67,14 @@ O estudo original (alternativas, medições, decisões) está em
 |---|---|---|
 | servidor | 0.8.0 | `servidor/VERSAO` |
 | projeto | 0.8.0 | `VERSAO` |
-| protocolo | BTL1 (v1) | `docs/protocolo-btl1.md` |
+| protocolo | BTL1 (v1) | `PROTOCOLO.md` |
 
 ## Hardware
 
 O Brisa OS foi feito e testado em **um aparelho específico**. Em outro hardware precisa de adaptação (DTS, U-Boot,
 drivers e calibração do touch são deste tablet), mas a interface, a loja e os apps independem dele: veja
-[quais tablets têm mais chance](https://github.com/Brisa-OS/brisa-os/blob/main/docs/15-compatibilidade.md) e
-[como portar](https://github.com/Brisa-OS/brisa-os/blob/main/docs/16-portar-para-outra-placa.md).
+[quais tablets têm mais chance](https://github.com/Brisa-OS/brisa-os/blob/main/GUIA.md#compatibilidade) e
+[como portar](https://github.com/Brisa-OS/brisa-os/blob/main/GUIA.md#portar-para-outro-tablet).
 
 | Item | Peça |
 |---|---|
@@ -88,7 +90,7 @@ drivers e calibração do touch são deste tablet), mas a interface, a loja e os
 | Botões | Liga, Volume −/+, Home (LRADC) |
 | Conectores | micro-USB OTG (também usado no modo FEL para gravação), microSD, carregador DC, fone |
 
-Detalhes, fotos da placa e o diário da engenharia reversa: [`docs/01-hardware.md`](https://github.com/Brisa-OS/brisa-os/blob/main/docs/01-hardware.md).
+Mais detalhes (compatibilidade, portar, NAND, criar apps): [guia do Brisa OS](https://github.com/Brisa-OS/brisa-os/blob/main/GUIA.md).
 
 ## Autores
 
