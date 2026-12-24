@@ -1,0 +1,5 @@
+# /mnt/sd/tela.conf do tablet (chmod 600). O token é o mesmo TELA_TOKEN do servidor (fica só aqui e no
+# servidor, nunca no projeto). Endereço: o servidor direto (porta 8095) ou um nginx que repassa /tela/ a ele
+# (docs/rede-e-portas.md). IP de exemplo: troque pelo do seu servidor.
+servidor=http://198.51.100.22:8095/tela
+token=COLE-AQUI-O-TOKEN

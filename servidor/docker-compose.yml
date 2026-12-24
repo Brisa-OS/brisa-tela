@@ -1,0 +1,40 @@
+# brisa-tela-servidor — VM Ubuntu 24.04 (instalado por instalar-ubuntu.sh em /opt/brisa-tela).
+#   sudo docker compose -f /opt/brisa-tela/docker-compose.yml up -d --build
+# Segredo (TELA_TOKEN) em /etc/brisa-tela/tela.env (root, 600), gerado pelo instalador. Nunca versionar.
+# A porta publicada é filtrada na cadeia DOCKER-USER (firewall-docker.sh): só o NAS_IP (nginx ou tablet) e a rede de administração.
+services:
+  tela:
+    build: .
+    image: brisa-tela-servidor:0.3
+    container_name: brisa-tela
+    restart: unless-stopped
+    env_file: /etc/brisa-tela/tela.env
+    environment:
+      TELA_LARG: "800"
+      TELA_ALT: "366"
+      TELA_QPS: "15"
+      TELA_KBPS: "600"
+      TELA_AUDIO: "opus"
+    ports:
+      - "${PORTA:-8095}:8095"
+    volumes:
+      - perfil:/home/tela/perfil            # cookies e logins do navegador remoto (backup: docs/instalacao, passo 9)
+    shm_size: "512m"                        # navegador (memória compartilhada)
+    tmpfs:
+      - /tmp:mode=1777,size=512m            # /tmp limpo a cada início, até sem recriar (reboot do host; 21/12)
+    mem_limit: "3g"                         # YouTube no Firefox passa de 1,5 GB (16/12)
+    cpus: 4
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    networks: [tela]
+volumes:
+  perfil:
+networks:
+  tela:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24             # a mesma do /etc/brisa-tela/firewall.conf (REDE_CONTEINER)

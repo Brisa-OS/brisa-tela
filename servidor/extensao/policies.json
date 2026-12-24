@@ -1,0 +1,53 @@
+{
+  "policies": {
+    "DisableAppUpdate": true,
+    "DisableTelemetry": true,
+    "ExtensionSettings": {
+      "brisa-tela@brisa-os": {
+        "installation_mode": "force_installed",
+        "install_url": "file:///app/brisa-tela.xpi"
+      }
+    },
+    "3rdparty": {
+      "Extensions": {
+        "uBlock0@raymondhill.net": {
+          "toOverwrite": {
+            "filterLists": [
+              "user-filters",
+              "ublock-filters",
+              "ublock-badware",
+              "ublock-privacy",
+              "ublock-unbreak",
+              "ublock-quick-fixes",
+              "adguard-generic",
+              "adguard-mobile",
+              "easylist",
+              "adguard-spyware-url",
+              "easyprivacy",
+              "urlhaus-1",
+              "curben-phishing",
+              "plowe-0",
+              "dpollock-0",
+              "adguard-cookies",
+              "ublock-cookies-adguard",
+              "fanboy-cookiemonster",
+              "ublock-cookies-easylist",
+              "adguard-social",
+              "fanboy-social",
+              "fanboy-thirdparty_social",
+              "adguard-popup-overlays",
+              "adguard-mobile-app-banners",
+              "adguard-other-annoyances",
+              "adguard-widgets",
+              "easylist-annoyances",
+              "easylist-chat",
+              "easylist-newsletters",
+              "easylist-notifications",
+              "ublock-annoyances"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

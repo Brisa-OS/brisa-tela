@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formulario de teste</title>
+<!-- Página dos testes automáticos do Brisa Navegador (tela-teste, fase R1). Posições fixas: o teste sabe onde tocar. -->
+<style>
+ body { margin: 0; font: 16px sans-serif; background: #fff; }
+ input, textarea { position: absolute; left: 20px; width: 300px; font: 18px sans-serif; box-sizing: border-box; border: 2px solid #357; }
+ #nome { top: 60px; height: 40px; } #senha { top: 130px; height: 40px; } #texto { top: 200px; height: 90px; }
+ #busca { top: 320px; height: 40px; }
+ p { position: absolute; left: 20px; top: 380px; }
+</style></head><body>
+<form id="f" action="ok.html" method="get"><input id="nome" name="nome" value="valor inicial"></form>
+<input id="senha" type="password" placeholder="senha">
+<textarea id="texto">linha um</textarea>
+<input id="busca" type="search" placeholder="buscar">
+<p id="estado">-</p>
+<script>
+ function mostra() {
+   const n = document.getElementById('nome').value, s = document.getElementById('senha').value,
+         t = document.getElementById('texto').value, b = document.getElementById('busca').value;
+   document.title = 'nome=' + n + '|senha=' + s.length + '|linhas=' + t.split('\n').length + '|busca=' + b;
+ }
+ document.addEventListener('input', mostra); mostra();
+ document.getElementById('senha').addEventListener('keydown', e => { if (e.key === 'Enter') document.title = 'senha-enviada=' + e.target.value.length; });
+</script>
+</body></html>

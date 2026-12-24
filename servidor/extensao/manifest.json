@@ -1,0 +1,35 @@
+{
+  "manifest_version": 2,
+  "name": "Brisa Tela",
+  "version": "0.8.1",
+  "description": "Ponte entre o Firefox do servidor e o tablet (Brisa Navegador): vídeo leve, vídeo tocando, campo em foco, modo página.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "brisa-tela@brisa-os",
+      "strict_min_version": "115.0"
+    }
+  },
+  "permissions": [
+    "tabs",
+    "<all_urls>",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "scripts": [
+      "fundo.js"
+    ],
+    "persistent": true
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "conteudo.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ]
+}
