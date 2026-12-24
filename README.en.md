@@ -2,6 +2,8 @@
 
 # Navegador Brisa (Brisa Browser)
 
+<p align="center"><img src="docs/tela.png" width="80%" alt="Screenshot on the tablet"></p>
+
 A **full web browser running on a home server**, shown on a tablet that is far too weak for the modern web. The
 server runs Firefox; the tablet (Allwinner A13, single core, 512 MB of RAM) only shows the result and sends back
 touches and keys. Formerly known as *Brisa Tela Remota* (Remote Screen).

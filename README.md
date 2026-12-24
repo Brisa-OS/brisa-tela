@@ -2,6 +2,8 @@
 
 # Navegador Brisa
 
+<p align="center"><img src="docs/tela.png" width="80%" alt="Captura de tela no tablet"></p>
+
 Um **navegador completo rodando num servidor de casa**, mostrado num tablet fraco demais para a web moderna. O servidor
 roda o Firefox; o tablet (Allwinner A13, 1 núcleo, 512 MB de RAM) só mostra o resultado e devolve toques e teclas.
 Antes se chamava *Brisa Tela Remota*.
