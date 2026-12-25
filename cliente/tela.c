@@ -56,6 +56,7 @@
 #define BARRA 56
 static Display *d; static Window win, vwin; static int W = 800, H = 480, VW = 800, VH = 424, scr;
 static cairo_surface_t *sup; static cairo_t *cr;
+static void xflush(void) { if (d) XFlush(d); }   /* F6b: a prévia (TELA_PNG) desenha sem X */
 static Servidor srv; static Decod *dec, *dec_sw, *dec_velho; static int sem_gl, usa_vpu;   /* dec_sw: reserva em software quando o VPU está em uso */
 
 /* estado compartilhado (trava) */
@@ -307,16 +308,26 @@ static void desenha_conf(void) {   /* tela inteira (o vídeo fica escondido enqu
                                  "a página chega como imagem e rola no tablet (leve); desligado: abre no vídeo ao vivo"};
     int val[7] = {op.restaura, op.teclado_auto, op.campo_local, op.inercia, op.estat, op.computador, op.pagina};
     double r0 = py + 62, rh = (ph - 72) / 7; if (rh > 76) rh = 76;
+    /* F6b: subtítulo que não cabe numa linha vai para 2 linhas se a altura deixar (retrato); senão "…" como antes */
+    double hb = 15 * EST_FONTE * 1.25 + 2 * est_entrelinha(12), disp = (ph - 72) / 7; int duas = 0;
+    for (int k = 0; k < 7; k++) if (est_mede(cr, SUB[k], 12, 0) > mw - 140) duas = 1;
+    if (duas && disp >= hb + 12) { rh = hb + 16 > 76 ? hb + 16 : 76; if (rh > disp) rh = disp; } else duas = 0;
     est_cor(cr, T.escuro ? "#0e151d" : "#eef3f8", T.escuro ? 0.6 : 0.8); est_ret(cr, mx + 18, r0, mw - 36, rh * 7, 12); cairo_fill(cr);
     for (int k = 0; k < 7; k++) {
         double ry = r0 + k * rh;
         if (k) { est_cor(cr, T.texto2, 0.18); cairo_rectangle(cr, mx + 32, ry, mw - 64, 1); cairo_fill(cr); }
-        est_cor(cr, T.texto, 1); est_texto(cr, ROT[k], mx + 32, ry + rh / 2 - 3, 15, 1, 0, mw - 140);
-        est_cor(cr, T.texto2, 1); est_texto(cr, SUB[k], mx + 32, ry + rh / 2 + 17, 12, 0, 0, mw - 140);
+        if (duas) {
+            int ns = est_mede(cr, SUB[k], 12, 0) > mw - 140 ? 2 : 1; double top = ry + (rh - (15 * EST_FONTE * 1.25 + ns * est_entrelinha(12))) / 2;
+            est_cor(cr, T.texto, 1); est_texto(cr, ROT[k], mx + 32, top + 15 * EST_FONTE * 0.95, 15, 1, 0, mw - 140);
+            est_cor(cr, T.texto2, 1); est_texto_caixa(cr, SUB[k], mx + 32, top + 15 * EST_FONTE * 1.25, mw - 140, 12, 0, 2, 0);
+        } else {
+            est_cor(cr, T.texto, 1); est_texto(cr, ROT[k], mx + 32, ry + rh / 2 - 3, 15, 1, 0, mw - 140);
+            est_cor(cr, T.texto2, 1); est_texto(cr, SUB[k], mx + 32, ry + rh / 2 + 17, 12, 0, 0, mw - 140);
+        }
         chave_lig(mx + mw - 32 - 54, ry + rh / 2, val[k]); zona(mx + 18, ry + 4, mw - 36, rh - 8, k == 6 ? 966 : k == 5 ? 965 : k ? 959 + k : 964);
     }
     cairo_pop_group_to_source(cr); cairo_paint(cr);
-    cairo_surface_flush(sup); XFlush(d);
+    cairo_surface_flush(sup); xflush();
 }
 /* ---- estado para o teste automático (TELA_ESTADO=arquivo; tela-teste) ---- */
 static void publica_estado(void);
@@ -340,7 +351,7 @@ static void desenha_menu(void) {   /* ⋮ Mais opções (0.6): o que não cabe n
         est_botao(cr, bx, by, gw, gh, r, "#5b7894", 16); zona(bx, by, gw, gh, ID[k]);
     }
     cairo_pop_group_to_source(cr); cairo_paint(cr);
-    cairo_surface_flush(sup); XFlush(d);
+    cairo_surface_flush(sup); xflush();
     publica_estado();
 }
 static void desenha_barra(void) {
@@ -351,26 +362,28 @@ static void desenha_barra(void) {
     est_cor(cr, T.barra, 1); cairo_rectangle(cr, 0, 0, W, BARRA); cairo_fill(cr);
     double y = 4, h = 48, x = 6;
     pthread_mutex_lock(&trava);
+    /* F6b: os botões de texto (Cancelar, Ir/Enviar/Pronto) crescem com a fonte acima de 100% (o campo encolhe) */
+    double fz = EST_FONTE > 1 ? EST_FONTE : 1, bwc = 104 * fz, bwi = 84 * fz;
     if (editando == 1) {   /* endereço */
-        botao_icone(x, y, 104, h, "Cancelar", "#5b7894", 9); x += 110;
-        double cw = W - x - 96;
+        botao_icone(x, y, bwc, h, "Cancelar", "#5b7894", 9); x += bwc + 6;
+        double cw = W - x - bwi - 12;
         est_cor(cr, T.cartao, 1); est_ret(cr, x, y, cw, h, 10); cairo_fill(cr);
         if (est_mt.tudo) est_mt_realce(cr, x + 8, y + 10, cw - 16, 28);
         const char *mostra = campo; size_t l = strlen(mostra); if (l > 60) mostra += l - 60;   /* fim do texto visível */
         est_cor(cr, T.texto, 1); est_texto(cr, mostra, x + 10, y + 31, 16, 0, 0, cw - 30);
         est_cor(cr, T.destaque, 1); cairo_rectangle(cr, x + cw - 14, y + 12, 2, 24); cairo_fill(cr);
         zona(x, y, cw, h, 20);
-        botao_icone(W - 90, y, 84, h, "Ir", T.ok, 21);
+        botao_icone(W - 6 - bwi, y, bwi, h, "Ir", T.ok, 21);
     } else if (editando == 2) {   /* campo da página: o texto aparece POR CIMA do campo (iwin); aqui ficam os botões */
-        botao_icone(x, y, 104, h, "Cancelar", "#5b7894", 9); x += 110;
-        double cw = W - x - 96 - (ime.senha ? 54 : 0);
+        botao_icone(x, y, bwc, h, "Cancelar", "#5b7894", 9); x += bwc + 6;
+        double cw = W - x - bwi - 12 - (ime.senha ? 54 : 0);
         est_cor(cr, T.barra_txt, 1);
         est_texto(cr, ime.senha ? "Senha da página (não é gravada)" : ime.dica[0] ? ime.dica : "Campo da página", x + 6, y + 20, 14, 1, 0, cw - 12);
         est_cor(cr, T.barra_txt, 0.7);
         est_texto(cr, ime.multi ? "o texto vai a cada palavra · Enter = nova linha" : "o texto vai a cada palavra · Enter envia", x + 6, y + 40, 11, 0, 0, cw - 12);
         zona(x, y, cw, h, 20);
         if (ime.senha) { est_olho(cr, x + cw + 4, y, h); zona(x + cw + 4, y, h, h, 22); }
-        botao_icone(W - 90, y, 84, h, ime.multi ? "Pronto" : "Enviar", T.ok, 21);
+        botao_icone(W - 6 - bwi, y, bwi, h, ime.multi ? "Pronto" : "Enviar", T.ok, 21);
     } else {
         int largo = W >= 640;
         botao_icone(x, y, 52, h, "✕", T.perigo, 1); x += 58;
@@ -405,7 +418,7 @@ static void desenha_barra(void) {
     pthread_mutex_unlock(&trava);
     est_mt_desenha(cr, W, H);
     cairo_pop_group_to_source(cr); cairo_rectangle(cr, 0, 0, W, BARRA); cairo_fill(cr);
-    cairo_surface_flush(sup); XFlush(d);
+    cairo_surface_flush(sup); xflush();
     publica_estado();
 }
 
@@ -487,7 +500,7 @@ static void desenha_ime(void) {
         }
     }
     cairo_pop_group_to_source(c); cairo_paint(c);
-    cairo_surface_flush(isup); XFlush(d);
+    cairo_surface_flush(isup); xflush();
 }
 static void ime_posiciona(void) {
     if (editando != 2 || conf_aberta || menu_aberto) { if (iwin_vis) { XUnmapWindow(d, iwin); iwin_vis = 0; } return; }
@@ -741,14 +754,18 @@ static void desenha_pagina(void) {
         est_cor(c, T.texto2, 1);
         const char *m = pg_erro == -2 ? "Servidor não configurado (/mnt/sd/tela.conf)" : pg_erro == -1 ? "Sem conexão com o servidor" :
                         pg_erro ? "A página não respondeu — toque em ⟳" : "Carregando a página…";
-        est_texto(c, m, VW / 2.0, vh / 2.0 - (pg_erro < 0 ? 50 : 0), 16, 1, 1, VW - 40);
+        {   /* F6b: quebra em até 2 linhas (cabendo numa, sai igual ao est_texto centrado); a 2ª sobe o bloco */
+            char L2[2][160]; int nl = est_quebra(c, m, VW - 40, 16, 1, L2, 2); double px = 16 * EST_FONTE;
+            double base = vh / 2.0 - (pg_erro < 0 ? 50 : 0) - (nl - 1) * est_entrelinha(16);
+            est_texto_caixa(c, m, 20, base - px * 0.95, VW - 40, 16, 1, 2, 1);
+        }
         off_w = 0;
         if (pg_erro < 0) {   /* sem servidor: oferece um navegador que funciona sem ele */
             off_w = VW - 60 > 360 ? 360 : VW - 60; off_h = 56; off_x = (VW - off_w) / 2; off_y = vh / 2.0 - 10;
             est_botao(c, off_x, off_y, off_w, off_h, "Abrir em outro navegador", T.destaque, 16);
             est_cor(c, T.texto2, 1); est_texto(c, "o NetSurf e os outros funcionam sem o servidor", VW / 2.0, off_y + off_h + 26, 12, 0, 1, VW - 40);
         }
-        cairo_surface_flush(psup); XFlush(d); return;
+        cairo_surface_flush(psup); xflush(); return;
     }
     pg_limita();
     double s = pg_escala(); int k0 = (int)(pg_y / pg->lad), k1 = (int)((pg_y + vh / s) / pg->lad);
@@ -781,7 +798,7 @@ static void desenha_pagina(void) {
         est_cor(c, T.destaque, 0.9); cairo_set_line_width(c, 3);
         est_ret(c, pg_realce.x * s - 2, (pg_realce.y - pg_y) * s - 2, pg_realce.w * s + 4, pg_realce.h * s + 4, 6); cairo_stroke(c);
     }
-    cairo_surface_flush(psup); XFlush(d);
+    cairo_surface_flush(psup); xflush();
     for (int k = 0; k < MAXL; k++)   /* guarda só os pedaços perto da tela (memória do X) */
         if ((k < k0 - 3 || k > k1 + 3) && pg_lad[k] && pg_est[k] == 2) { cairo_surface_destroy(pg_lad[k]); pg_lad[k] = NULL; pg_est[k] = 0; }
 }
@@ -893,8 +910,44 @@ static void avisa_standby(void) {   /* conectado e visível: a tela não apaga (
 }
 
 #define VID(w_) ((w_) == vwin || (w_) == pwin)
+/* ---- prévia sem X nem rede (F6b, 24/12; scripts/testes/texto-apps): TELA_PNG=arq TELA_W/_H, TELA_TELA =
+   principal | semservidor | semconexao | estat | endereco | campo | senha | conf | menu. Não lê o tela.conf nem conecta. */
+static int previa(void) {
+    const char *t = getenv("TELA_TELA") ? getenv("TELA_TELA") : "principal";
+    W = getenv("TELA_W") ? atoi(getenv("TELA_W")) : 800; H = getenv("TELA_H") ? atoi(getenv("TELA_H")) : 480;
+    tema_carrega(); op_carrega(); VW = W; VH = H - BARRA;
+    sup = cairo_image_surface_create(CAIRO_FORMAT_RGB24, W, H); cr = cairo_create(sup);
+    psup = sup; pcr = cairo_create(sup); cairo_translate(pcr, 0, BARRA); cairo_rectangle(pcr, 0, 0, VW, VH); cairo_clip(pcr);
+    static Decod falso = {.nome = "VPU"}; dec = &falso;
+    modo_pagina = 1;
+    snprintf(url, sizeof url, "https://pt.wikipedia.org/wiki/Allwinner_Technology");
+    snprintf(titulo, sizeof titulo, "Allwinner Technology – Wikipédia, a enciclopédia livre");
+    if (!strcmp(t, "semservidor")) { pg_erro = -2; url[0] = titulo[0] = 0; snprintf(estado, sizeof estado, "Configure o servidor em /mnt/sd/tela.conf (servidor= e token=)"); }
+    else if (!strcmp(t, "semconexao")) { pg_erro = -1; snprintf(estado, sizeof estado, "Sem conexão com o servidor"); }
+    else if (!strcmp(t, "estat")) { modo_pagina = 0; conectado = 1; op.estat = 1; lat_ms = 84; rtt_ms = 12; qps = 24; kbps = 1830; snprintf(perfil, sizeof perfil, "video"); }
+    else if (!strcmp(t, "endereco")) { editando = 1; snprintf(campo, sizeof campo, "%s", url); }
+    else if (!strcmp(t, "campo") || !strcmp(t, "senha")) {
+        editando = 2; ime.senha = !strcmp(t, "senha"); ime.pagina = 0; ime.tem_rect = 0;
+        snprintf(ime.dica, sizeof ime.dica, "Pesquisar na Wikipédia em português");
+        snprintf(campo, sizeof campo, "%s", ime.senha ? "segredo" : "Allwinner A13");
+    }
+    else if (!strcmp(t, "conf")) conf_aberta = 1;
+    else if (!strcmp(t, "menu")) menu_aberto = 1;
+    est_fundo(cr, W, H);
+    if (!modo_pagina && !conf_aberta && !menu_aberto) { cairo_set_source_rgb(cr, 0, 0, 0); cairo_rectangle(cr, 0, BARRA, W, VH); cairo_fill(cr); }
+    desenha_pagina(); desenha_barra();
+    if (editando == 2) {   /* campo local (iwin) no lugar dele */
+        double x, y, w, h; ime_local(&x, &y, &w, &h); iw = (int)w; ih = (int)h; iwin_vis = 1;
+        isup = sup; icr = cairo_create(sup); cairo_translate(icr, (int)x, (int)y); cairo_rectangle(icr, 0, 0, iw, ih); cairo_clip(icr);
+        desenha_ime();
+    }
+    cairo_surface_write_to_png(sup, getenv("TELA_PNG"));
+    return 0;
+}
 int main(int argc, char **argv) {
     signal(SIGPIPE, SIG_IGN);
+    EST_TEXTO_RESPONSIVO = 1;   /* F6b (24/12): rótulos com limite abreviam / "…" em vez de encolher sem fim */
+    if (getenv("TELA_PNG")) return previa();
     if (!(d = XOpenDisplay(NULL))) return 1;
     tema_carrega();
     Atom a_abrir = XInternAtom(d, "_TELA_ABRIR", False), a_utf8 = XInternAtom(d, "UTF8_STRING", False);
@@ -1107,7 +1160,7 @@ int main(int argc, char **argv) {
         } else if (e.xany.window == win && e.type == ButtonPress && e.xbutton.button == 3 && editando) {
             est_mt_abre(e.xbutton.x, e.xbutton.y, editando == 2 && campo_senha); desenha_barra(); alvo = -2;
         } else if (e.xany.window == win && e.type == ButtonPress && e.xbutton.button == 1) {
-            alvo = zona_em(e.xbutton.x, e.xbutton.y); est_realca(cr, sup, e.xbutton.x, e.xbutton.y); XFlush(d);
+            alvo = zona_em(e.xbutton.x, e.xbutton.y); est_realca(cr, sup, e.xbutton.x, e.xbutton.y); xflush();
         } else if (e.xany.window == win && e.type == ButtonRelease && e.xbutton.button == 1) {
             int z = zona_em(e.xbutton.x, e.xbutton.y);
             if (menu_aberto && z == alvo && z > 0) {   /* ⋮: fecha o painel e faz a ação escolhida */
